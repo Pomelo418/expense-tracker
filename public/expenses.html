@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ExpenseTracker — Expenses</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="/js/common.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+  <!-- Navbar -->
+  <nav class="bg-white border-b border-gray-200 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <div class="flex items-center gap-6">
+          <a href="/dashboard" class="flex items-center gap-2 font-bold text-lg text-indigo-600">
+            <i class="fas fa-wallet"></i>
+            <span class="hidden sm:inline">ExpenseTracker</span>
+          </a>
+          <div class="flex gap-1">
+            <a href="/dashboard"
+              class="px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 transition-colors">
+              <i class="fas fa-chart-pie mr-1.5"></i>Dashboard
+            </a>
+            <a href="/expenses"
+              class="px-3 py-2 rounded-lg text-sm font-medium bg-indigo-50 text-indigo-700">
+              <i class="fas fa-list mr-1.5"></i>Expenses
+            </a>
+          </div>
+        </div>
+        <div class="flex items-center gap-4">
+          <span class="text-sm text-gray-500 hidden sm:block">
+            Hello, <span id="username" class="font-semibold text-gray-900"></span>
+          </span>
+          <button onclick="logout()"
+            class="flex items-center gap-1.5 text-sm text-gray-500 hover:text-red-500 transition-colors">
+            <i class="fas fa-sign-out-alt"></i>
+            <span class="hidden sm:inline">Logout</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h1 class="text-2xl font-bold text-gray-900">Expenses</h1>
+        <p class="text-gray-500 text-sm mt-0.5"><span id="expenseCount">0</span> expenses found</p>
+      </div>
+      <button onclick="openModal()"
+        class="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-lg hover:bg-indigo-700 transition-colors shadow-sm shadow-indigo-200">
+        <i class="fas fa-plus"></i> Add Expense
+      </button>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white rounded-xl border border-gray-200 p-4 mb-6 shadow-sm">
+      <div class="flex flex-wrap gap-3">
+        <div class="flex-1 min-w-40 relative">
+          <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+          <input type="text" id="searchInput" placeholder="Search description..."
+            oninput="debouncedLoad()"
+            class="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+        </div>
+        <select id="categoryFilter" onchange="loadExpenses()"
+          class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-gray-700">
+          <option value="">All Categories</option>
+          ${/* populated by JS */ ''}
+        </select>
+        <input type="date" id="filterStart"
+          class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+        <span class="self-center text-gray-400 text-sm">to</span>
+        <input type="date" id="filterEnd"
+          class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+        <button onclick="loadExpenses()"
+          class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors">
+          Filter
+        </button>
+        <button onclick="clearFilters()"
+          class="px-4 py-2 border border-gray-300 text-gray-600 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors">
+          Clear
+        </button>
+      </div>
+    </div>
+
+    <!-- Expenses Table -->
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm" id="tableContainer">
+      <!-- Filled by JS -->
+    </div>
+
+  </main>
+
+  <!-- Add/Edit Modal -->
+  <div id="expenseModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+        <h2 id="modalTitle" class="text-lg font-bold text-gray-900">Add Expense</h2>
+        <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 transition-colors">
+          <i class="fas fa-times text-lg"></i>
+        </button>
+      </div>
+
+      <form id="expenseForm" onsubmit="saveExpense(event)" class="p-6 space-y-4">
+        <input type="hidden" id="editId">
+
+        <!-- Date -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1.5">Date <span class="text-red-500">*</span></label>
+          <input type="date" id="expDate" required
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <!-- Amount + Currency -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1.5">Amount <span class="text-red-500">*</span></label>
+            <input type="number" id="expAmount" placeholder="0.00" step="0.01" min="0.01" required
+              oninput="recalcCAD()"
+              class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1.5">Currency <span class="text-red-500">*</span></label>
+            <select id="expCurrency" onchange="recalcCAD()"
+              class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+            </select>
+          </div>
+        </div>
+
+        <!-- CAD equivalent -->
+        <div id="cadRow">
+          <label class="block text-sm font-medium text-gray-700 mb-1.5">
+            CAD Equivalent
+            <span id="rateLabel" class="ml-1 text-xs text-gray-400 font-normal"></span>
+          </label>
+          <div class="relative">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">C$</span>
+            <input type="number" id="expAmountCAD" placeholder="0.00" step="0.01" min="0.01" required
+              class="w-full pl-8 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-gray-50">
+          </div>
+          <p id="cadNote" class="text-xs text-gray-400 mt-1">Auto-calculated from live exchange rate</p>
+        </div>
+
+        <!-- Category -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1.5">Category <span class="text-red-500">*</span></label>
+          <select id="expCategory" required
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+            <option value="">Select a category</option>
+          </select>
+        </div>
+
+        <!-- Description -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1.5">Description <span class="text-gray-400 font-normal text-xs">(optional)</span></label>
+          <input type="text" id="expDescription" placeholder="e.g. Grocery run at Loblaws" maxlength="255"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <!-- Error -->
+        <div id="modalError" class="hidden p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm flex items-center gap-2">
+          <i class="fas fa-exclamation-circle flex-shrink-0"></i>
+          <span id="modalErrorText"></span>
+        </div>
+
+        <!-- Buttons -->
+        <div class="flex gap-3 pt-2">
+          <button type="button" onclick="closeModal()"
+            class="flex-1 px-4 py-2.5 border border-gray-300 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors">
+            Cancel
+          </button>
+          <button type="submit" id="saveBtn"
+            class="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-lg text-sm font-semibold hover:bg-indigo-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
+            Save Expense
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirm Modal -->
+  <div id="deleteModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
+          <i class="fas fa-trash text-red-600"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-gray-900">Delete Expense</h3>
+          <p class="text-sm text-gray-500">This action cannot be undone.</p>
+        </div>
+      </div>
+      <p id="deleteDescription" class="text-sm text-gray-600 mb-6 bg-gray-50 rounded-lg px-3 py-2"></p>
+      <div class="flex gap-3">
+        <button onclick="closeDeleteModal()"
+          class="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors">
+          Cancel
+        </button>
+        <button onclick="confirmDelete()"
+          class="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-semibold hover:bg-red-700 transition-colors">
+          Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let exchangeRates = null;
+    let deleteTargetId = null;
+    let debounceTimer = null;
+
+    function debouncedLoad() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(loadExpenses, 300);
+    }
+
+    async function init() {
+      const user = await checkAuth();
+      if (!user) return;
+      document.getElementById('username').textContent = user.username;
+
+      // Populate category dropdowns
+      const catFilter = document.getElementById('categoryFilter');
+      const catSelect = document.getElementById('expCategory');
+      CATEGORIES.forEach(cat => {
+        catFilter.innerHTML += `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`;
+        catSelect.innerHTML += `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`;
+      });
+
+      // Populate currency dropdown
+      const currSelect = document.getElementById('expCurrency');
+      COMMON_CURRENCIES.forEach(({ code, name }) => {
+        const opt = document.createElement('option');
+        opt.value = code;
+        opt.textContent = `${code} — ${name}`;
+        if (code === 'CAD') opt.selected = true;
+        currSelect.appendChild(opt);
+      });
+
+      // Set default date filters (this month)
+      document.getElementById('filterStart').value = getFirstDayOfMonth();
+      document.getElementById('filterEnd').value = getToday();
+
+      // Fetch exchange rates in background
+      fetchRates();
+      await loadExpenses();
+    }
+
+    async function fetchRates() {
+      try {
+        const res = await api('/api/dashboard/rates');
+        if (res && res.ok) {
+          const data = await res.json();
+          if (data.result === 'success') exchangeRates = data.rates;
+        }
+      } catch {}
+    }
+
+    function recalcCAD() {
+      const amount = parseFloat(document.getElementById('expAmount').value);
+      const currency = document.getElementById('expCurrency').value;
+      const cadInput = document.getElementById('expAmountCAD');
+      const rateLabel = document.getElementById('rateLabel');
+      const cadNote = document.getElementById('cadNote');
+
+      if (currency === 'CAD') {
+        cadInput.value = isNaN(amount) ? '' : amount.toFixed(2);
+        cadInput.readOnly = true;
+        cadInput.classList.add('bg-gray-50');
+        rateLabel.textContent = '';
+        cadNote.textContent = 'Same currency — no conversion needed';
+        return;
+      }
+
+      cadInput.readOnly = false;
+      cadInput.classList.remove('bg-gray-50');
+
+      if (!exchangeRates) {
+        cadNote.textContent = 'Enter CAD amount manually (rates unavailable)';
+        rateLabel.textContent = '';
+        return;
+      }
+
+      const rate = exchangeRates[currency];
+      if (!rate || isNaN(amount)) {
+        cadNote.textContent = 'Enter amount to calculate';
+        rateLabel.textContent = '';
+        return;
+      }
+
+      const cad = amount / rate;
+      cadInput.value = cad.toFixed(2);
+      const displayRate = (1 / rate).toFixed(4);
+      rateLabel.textContent = `1 ${currency} ≈ ${displayRate} CAD`;
+      cadNote.textContent = 'Auto-calculated · you can override this value';
+    }
+
+    async function loadExpenses() {
+      const params = new URLSearchParams();
+      const search = document.getElementById('searchInput').value.trim();
+      const category = document.getElementById('categoryFilter').value;
+      const start = document.getElementById('filterStart').value;
+      const end = document.getElementById('filterEnd').value;
+
+      if (search) params.set('search', search);
+      if (category) params.set('category', category);
+      if (start) params.set('startDate', start);
+      if (end) params.set('endDate', end);
+
+      const res = await api(`/api/expenses?${params}`);
+      if (!res) return;
+      const expenses = await res.json();
+
+      document.getElementById('expenseCount').textContent = expenses.length;
+      renderTable(expenses);
+    }
+
+    function renderTable(expenses) {
+      const container = document.getElementById('tableContainer');
+
+      if (!expenses.length) {
+        container.innerHTML = `
+          <div class="flex flex-col items-center justify-center py-16 text-gray-300">
+            <i class="fas fa-receipt text-5xl mb-3"></i>
+            <p class="text-sm font-medium text-gray-400 mb-1">No expenses found</p>
+            <p class="text-xs text-gray-400">Try adjusting your filters or add a new expense</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="text-xs font-semibold text-gray-400 uppercase tracking-wider bg-gray-50 border-b border-gray-100">
+                <th class="px-5 py-3 text-left">Date</th>
+                <th class="px-5 py-3 text-left">Description</th>
+                <th class="px-5 py-3 text-left">Category</th>
+                <th class="px-5 py-3 text-right">Amount</th>
+                <th class="px-5 py-3 text-right">In CAD</th>
+                <th class="px-5 py-3 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50">
+              ${expenses.map(e => `
+                <tr class="hover:bg-gray-50 transition-colors group">
+                  <td class="px-5 py-3.5 text-gray-500 whitespace-nowrap">${formatDate(e.date)}</td>
+                  <td class="px-5 py-3.5 text-gray-900 max-w-xs">
+                    <span class="block truncate" title="${escapeHtml(e.description)}">
+                      ${e.description ? escapeHtml(e.description) : '<span class="text-gray-400 italic text-xs">No description</span>'}
+                    </span>
+                  </td>
+                  <td class="px-5 py-3.5">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${CATEGORY_BADGE[e.category] || 'bg-gray-100 text-gray-700'}">
+                      ${escapeHtml(e.category)}
+                    </span>
+                  </td>
+                  <td class="px-5 py-3.5 text-right text-gray-700 whitespace-nowrap font-medium">
+                    ${formatCurrency(e.amount, e.currency)}
+                  </td>
+                  <td class="px-5 py-3.5 text-right font-semibold whitespace-nowrap ${e.currency === 'CAD' ? 'text-gray-400' : 'text-gray-900'}">
+                    ${e.currency === 'CAD' ? '—' : formatCAD(e.amount_cad)}
+                  </td>
+                  <td class="px-5 py-3.5 text-center whitespace-nowrap">
+                    <button onclick="openModal(${JSON.stringify(e).replace(/"/g, '&quot;')})"
+                      class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors mr-1">
+                      <i class="fas fa-pencil"></i> Edit
+                    </button>
+                    <button onclick="openDeleteModal(${e.id}, '${escapeHtml((e.description || e.category).replace(/'/g, "\\'"))}')"
+                      class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-red-500 hover:bg-red-50 rounded-lg transition-colors">
+                      <i class="fas fa-trash"></i> Delete
+                    </button>
+                  </td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function openModal(expense = null) {
+      document.getElementById('modalError').classList.add('hidden');
+      document.getElementById('editId').value = '';
+      document.getElementById('expDate').value = getToday();
+      document.getElementById('expAmount').value = '';
+      document.getElementById('expCurrency').value = 'CAD';
+      document.getElementById('expAmountCAD').value = '';
+      document.getElementById('expCategory').value = '';
+      document.getElementById('expDescription').value = '';
+      document.getElementById('rateLabel').textContent = '';
+      document.getElementById('cadNote').textContent = 'Auto-calculated from live exchange rate';
+
+      if (expense) {
+        document.getElementById('modalTitle').textContent = 'Edit Expense';
+        document.getElementById('editId').value = expense.id;
+        document.getElementById('expDate').value = expense.date;
+        document.getElementById('expAmount').value = expense.amount;
+        document.getElementById('expCurrency').value = expense.currency;
+        document.getElementById('expAmountCAD').value = expense.amount_cad.toFixed(2);
+        document.getElementById('expCategory').value = expense.category;
+        document.getElementById('expDescription').value = expense.description || '';
+        recalcCAD();
+      } else {
+        document.getElementById('modalTitle').textContent = 'Add Expense';
+        recalcCAD();
+      }
+
+      document.getElementById('expenseModal').classList.remove('hidden');
+      document.getElementById('expDate').focus();
+    }
+
+    function closeModal() {
+      document.getElementById('expenseModal').classList.add('hidden');
+    }
+
+    async function saveExpense(e) {
+      e.preventDefault();
+      document.getElementById('modalError').classList.add('hidden');
+
+      const id = document.getElementById('editId').value;
+      const body = {
+        date: document.getElementById('expDate').value,
+        amount: parseFloat(document.getElementById('expAmount').value),
+        currency: document.getElementById('expCurrency').value,
+        amount_cad: parseFloat(document.getElementById('expAmountCAD').value),
+        category: document.getElementById('expCategory').value,
+        description: document.getElementById('expDescription').value.trim()
+      };
+
+      if (isNaN(body.amount) || body.amount <= 0) {
+        return showModalError('Please enter a valid amount greater than 0');
+      }
+      if (isNaN(body.amount_cad) || body.amount_cad <= 0) {
+        return showModalError('Please enter a valid CAD equivalent');
+      }
+
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Saving...';
+
+      try {
+        const url = id ? `/api/expenses/${id}` : '/api/expenses';
+        const method = id ? 'PUT' : 'POST';
+        const res = await api(url, { method, body: JSON.stringify(body) });
+        if (!res) return;
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        closeModal();
+        await loadExpenses();
+      } catch (err) {
+        showModalError(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Expense';
+      }
+    }
+
+    function showModalError(msg) {
+      document.getElementById('modalErrorText').textContent = msg;
+      document.getElementById('modalError').classList.remove('hidden');
+    }
+
+    function openDeleteModal(id, label) {
+      deleteTargetId = id;
+      document.getElementById('deleteDescription').textContent = label || 'This expense';
+      document.getElementById('deleteModal').classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+      deleteTargetId = null;
+      document.getElementById('deleteModal').classList.add('hidden');
+    }
+
+    async function confirmDelete() {
+      if (!deleteTargetId) return;
+      const res = await api(`/api/expenses/${deleteTargetId}`, { method: 'DELETE' });
+      if (!res) return;
+      closeDeleteModal();
+      await loadExpenses();
+    }
+
+    function clearFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('categoryFilter').value = '';
+      document.getElementById('filterStart').value = '';
+      document.getElementById('filterEnd').value = '';
+      loadExpenses();
+    }
+
+    // Close modals on backdrop click
+    document.getElementById('expenseModal').addEventListener('click', e => {
+      if (e.target === document.getElementById('expenseModal')) closeModal();
+    });
+    document.getElementById('deleteModal').addEventListener('click', e => {
+      if (e.target === document.getElementById('deleteModal')) closeDeleteModal();
+    });
+
+    init();
+  </script>
+</body>
+</html>

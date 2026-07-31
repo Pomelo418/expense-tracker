@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ExpenseTracker — Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="/js/common.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+  <!-- Navbar -->
+  <nav class="bg-white border-b border-gray-200 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <div class="flex items-center gap-6">
+          <a href="/dashboard" class="flex items-center gap-2 font-bold text-lg text-indigo-600">
+            <i class="fas fa-wallet"></i>
+            <span class="hidden sm:inline">ExpenseTracker</span>
+          </a>
+          <div class="flex gap-1">
+            <a href="/dashboard"
+              class="px-3 py-2 rounded-lg text-sm font-medium bg-indigo-50 text-indigo-700">
+              <i class="fas fa-chart-pie mr-1.5"></i>Dashboard
+            </a>
+            <a href="/expenses"
+              class="px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 transition-colors">
+              <i class="fas fa-list mr-1.5"></i>Expenses
+            </a>
+          </div>
+        </div>
+        <div class="flex items-center gap-4">
+          <span class="text-sm text-gray-500 hidden sm:block">
+            Hello, <span id="username" class="font-semibold text-gray-900"></span>
+          </span>
+          <button onclick="logout()"
+            class="flex items-center gap-1.5 text-sm text-gray-500 hover:text-red-500 transition-colors">
+            <i class="fas fa-sign-out-alt"></i>
+            <span class="hidden sm:inline">Logout</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+    <!-- Page Header + Filters -->
+    <div class="mb-8">
+      <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-4">
+        <div>
+          <h1 class="text-2xl font-bold text-gray-900">Dashboard</h1>
+          <p class="text-gray-500 text-sm mt-0.5">Overview of your spending in CAD</p>
+        </div>
+        <a href="/expenses"
+          class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 transition-colors self-start">
+          <i class="fas fa-plus"></i> Add Expense
+        </a>
+      </div>
+
+      <!-- Quick filters -->
+      <div class="flex flex-wrap gap-2 mb-3">
+        <button onclick="setQuickFilter('month')" data-filter="month"
+          class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white transition-all">
+          This Month
+        </button>
+        <button onclick="setQuickFilter('last-month')" data-filter="last-month"
+          class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 transition-all">
+          Last Month
+        </button>
+        <button onclick="setQuickFilter('3months')" data-filter="3months"
+          class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 transition-all">
+          Last 3 Months
+        </button>
+        <button onclick="setQuickFilter('year')" data-filter="year"
+          class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 transition-all">
+          This Year
+        </button>
+        <button onclick="setQuickFilter('all')" data-filter="all"
+          class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 transition-all">
+          All Time
+        </button>
+      </div>
+
+      <!-- Custom date range -->
+      <div class="flex flex-wrap items-center gap-2">
+        <input type="date" id="startDate"
+          class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+        <span class="text-gray-400 text-sm">to</span>
+        <input type="date" id="endDate"
+          class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+        <button onclick="applyCustomRange()"
+          class="px-4 py-1.5 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors">
+          Apply
+        </button>
+      </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-8">
+      <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <p class="text-sm font-medium text-gray-500">Total Spent</p>
+          <div class="w-9 h-9 bg-indigo-100 rounded-lg flex items-center justify-center">
+            <i class="fas fa-dollar-sign text-indigo-600 text-sm"></i>
+          </div>
+        </div>
+        <p id="totalSpent" class="text-2xl font-bold text-gray-900">$0.00</p>
+        <p class="text-xs text-gray-400 mt-1">in Canadian dollars</p>
+      </div>
+
+      <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <p class="text-sm font-medium text-gray-500">Transactions</p>
+          <div class="w-9 h-9 bg-green-100 rounded-lg flex items-center justify-center">
+            <i class="fas fa-receipt text-green-600 text-sm"></i>
+          </div>
+        </div>
+        <p id="totalCount" class="text-2xl font-bold text-gray-900">0</p>
+        <p class="text-xs text-gray-400 mt-1">expenses recorded</p>
+      </div>
+
+      <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <p class="text-sm font-medium text-gray-500">Top Category</p>
+          <div class="w-9 h-9 bg-purple-100 rounded-lg flex items-center justify-center">
+            <i class="fas fa-tag text-purple-600 text-sm"></i>
+          </div>
+        </div>
+        <p id="topCategory" class="text-xl font-bold text-gray-900 truncate">—</p>
+        <p id="topCategoryAmount" class="text-xs text-gray-400 mt-1">highest spending</p>
+      </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+      <!-- Doughnut Chart -->
+      <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+        <h2 class="text-sm font-semibold text-gray-900 mb-4 uppercase tracking-wide">Spending by Category</h2>
+        <div id="pieEmpty" class="hidden flex flex-col items-center justify-center h-52 text-gray-300">
+          <i class="fas fa-chart-pie text-5xl mb-3"></i>
+          <p class="text-sm font-medium">No data for this period</p>
+        </div>
+        <div id="pieWrap" class="relative" style="height:260px">
+          <canvas id="pieChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Bar Chart -->
+      <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+        <h2 class="text-sm font-semibold text-gray-900 mb-4 uppercase tracking-wide">Category Totals (CAD)</h2>
+        <div id="barEmpty" class="hidden flex flex-col items-center justify-center h-52 text-gray-300">
+          <i class="fas fa-chart-bar text-5xl mb-3"></i>
+          <p class="text-sm font-medium">No data for this period</p>
+        </div>
+        <div id="barWrap" class="relative" style="height:260px">
+          <canvas id="barChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Monthly Trend -->
+    <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm mb-6">
+      <h2 class="text-sm font-semibold text-gray-900 mb-4 uppercase tracking-wide">Monthly Trend (Last 6 Months)</h2>
+      <div id="trendEmpty" class="hidden flex flex-col items-center justify-center h-28 text-gray-300">
+        <i class="fas fa-chart-line text-4xl mb-2"></i>
+        <p class="text-sm font-medium">Need at least 2 months of data</p>
+      </div>
+      <div id="trendWrap" class="relative" style="height:180px">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Recent Expenses -->
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm">
+      <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-gray-900 uppercase tracking-wide">Recent Expenses</h2>
+        <a href="/expenses" class="text-sm text-indigo-600 hover:text-indigo-800 font-medium">
+          View All <i class="fas fa-arrow-right ml-1 text-xs"></i>
+        </a>
+      </div>
+      <div id="recentExpenses"></div>
+    </div>
+
+  </main>
+
+  <script>
+    let pieChart, barChart, trendChart;
+    let currentStart = '', currentEnd = '';
+    let activeFilter = 'month';
+
+    async function init() {
+      const user = await checkAuth();
+      if (!user) return;
+      document.getElementById('username').textContent = user.username;
+
+      const { start, end } = thisMonth();
+      currentStart = start;
+      currentEnd = end;
+      document.getElementById('startDate').value = start;
+      document.getElementById('endDate').value = end;
+
+      initCharts();
+      await loadDashboard();
+    }
+
+    function thisMonth() {
+      return { start: getFirstDayOfMonth(), end: getToday() };
+    }
+
+    function setQuickFilter(key) {
+      activeFilter = key;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const isActive = btn.dataset.filter === key;
+        btn.className = `filter-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+          isActive ? 'bg-indigo-600 text-white' : 'bg-white border border-gray-300 text-gray-600 hover:bg-gray-50'
+        }`;
+      });
+
+      if (key === 'month') {
+        currentStart = getFirstDayOfMonth();
+        currentEnd = getToday();
+      } else if (key === 'last-month') {
+        currentStart = getFirstDayOfMonth(-1);
+        currentEnd = getLastDayOfMonth(-1);
+      } else if (key === '3months') {
+        currentStart = getNMonthsAgo(3);
+        currentEnd = getToday();
+      } else if (key === 'year') {
+        currentStart = getFirstDayOfYear();
+        currentEnd = getToday();
+      } else {
+        currentStart = '';
+        currentEnd = '';
+      }
+
+      document.getElementById('startDate').value = currentStart;
+      document.getElementById('endDate').value = currentEnd;
+      loadDashboard();
+    }
+
+    function applyCustomRange() {
+      currentStart = document.getElementById('startDate').value;
+      currentEnd = document.getElementById('endDate').value;
+      activeFilter = '';
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 transition-all';
+      });
+      loadDashboard();
+    }
+
+    function initCharts() {
+      const tooltipDefaults = {
+        backgroundColor: 'rgba(15,23,42,0.9)',
+        titleFont: { size: 12 },
+        bodyFont: { size: 12 },
+        padding: 10,
+        cornerRadius: 8
+      };
+
+      pieChart = new Chart(document.getElementById('pieChart'), {
+        type: 'doughnut',
+        data: { labels: [], datasets: [{ data: [], backgroundColor: [], borderWidth: 2, borderColor: '#fff', hoverOffset: 8 }] },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '60%',
+          plugins: {
+            legend: { position: 'right', labels: { boxWidth: 12, padding: 10, font: { size: 11 } } },
+            tooltip: {
+              ...tooltipDefaults,
+              callbacks: {
+                label: ctx => {
+                  const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                  const pct = ((ctx.parsed / total) * 100).toFixed(1);
+                  return `  ${ctx.label}: ${formatCAD(ctx.parsed)} (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      barChart = new Chart(document.getElementById('barChart'), {
+        type: 'bar',
+        data: { labels: [], datasets: [{ data: [], backgroundColor: [], borderRadius: 6, borderSkipped: false }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              ...tooltipDefaults,
+              callbacks: { label: ctx => `  ${formatCAD(ctx.parsed.y)}` }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 30 } },
+            y: { grid: { color: '#f3f4f6' }, ticks: { font: { size: 10 }, callback: v => formatCAD(v) } }
+          }
+        }
+      });
+
+      trendChart = new Chart(document.getElementById('trendChart'), {
+        type: 'bar',
+        data: {
+          labels: [],
+          datasets: [{
+            label: 'Total (CAD)',
+            data: [],
+            backgroundColor: 'rgba(99,102,241,0.8)',
+            borderRadius: 6,
+            borderSkipped: false
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              ...tooltipDefaults,
+              callbacks: { label: ctx => `  ${formatCAD(ctx.parsed.y)}` }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+            y: { grid: { color: '#f3f4f6' }, ticks: { font: { size: 10 }, callback: v => formatCAD(v) } }
+          }
+        }
+      });
+    }
+
+    async function loadDashboard() {
+      const params = new URLSearchParams();
+      if (currentStart) params.set('startDate', currentStart);
+      if (currentEnd) params.set('endDate', currentEnd);
+
+      const [sumRes, expRes] = await Promise.all([
+        api(`/api/dashboard/summary?${params}`),
+        api(`/api/expenses?${params}`)
+      ]);
+      if (!sumRes || !expRes) return;
+
+      const summary = await sumRes.json();
+      const expenses = await expRes.json();
+
+      updateStats(summary);
+      updateCharts(summary);
+      renderRecentExpenses(expenses.slice(0, 10));
+    }
+
+    function updateStats({ total, count, byCategory }) {
+      document.getElementById('totalSpent').textContent = formatCAD(total);
+      document.getElementById('totalCount').textContent = count.toLocaleString();
+      if (byCategory.length) {
+        const top = byCategory[0];
+        document.getElementById('topCategory').textContent = top.category;
+        document.getElementById('topCategoryAmount').textContent =
+          `${formatCAD(top.total)} · ${top.count} transaction${top.count !== 1 ? 's' : ''}`;
+      } else {
+        document.getElementById('topCategory').textContent = '—';
+        document.getElementById('topCategoryAmount').textContent = 'No data';
+      }
+    }
+
+    function updateCharts({ byCategory, monthlyTrend }) {
+      const hasData = byCategory.length > 0;
+
+      document.getElementById('pieEmpty').classList.toggle('hidden', hasData);
+      document.getElementById('pieWrap').classList.toggle('hidden', !hasData);
+      document.getElementById('barEmpty').classList.toggle('hidden', hasData);
+      document.getElementById('barWrap').classList.toggle('hidden', !hasData);
+
+      if (hasData) {
+        const labels = byCategory.map(c => c.category);
+        const data = byCategory.map(c => c.total);
+        const colors = byCategory.map(c => CATEGORY_COLORS[c.category] || '#9E9E9E');
+
+        pieChart.data.labels = labels;
+        pieChart.data.datasets[0].data = data;
+        pieChart.data.datasets[0].backgroundColor = colors;
+        pieChart.update();
+
+        barChart.data.labels = labels.map(l => l.length > 12 ? l.split(' ')[0] : l);
+        barChart.data.datasets[0].data = data;
+        barChart.data.datasets[0].backgroundColor = colors;
+        barChart.update();
+      }
+
+      const hasTrend = monthlyTrend.length >= 2;
+      document.getElementById('trendEmpty').classList.toggle('hidden', hasTrend);
+      document.getElementById('trendWrap').classList.toggle('hidden', !hasTrend);
+
+      if (hasTrend) {
+        trendChart.data.labels = monthlyTrend.map(m => {
+          const [y, mo] = m.month.split('-');
+          return new Date(+y, +mo - 1).toLocaleDateString('en-CA', { month: 'short', year: '2-digit' });
+        });
+        trendChart.data.datasets[0].data = monthlyTrend.map(m => m.total);
+        trendChart.update();
+      }
+    }
+
+    function renderRecentExpenses(expenses) {
+      const el = document.getElementById('recentExpenses');
+      if (!expenses.length) {
+        el.innerHTML = `
+          <div class="flex flex-col items-center justify-center py-14 text-gray-300">
+            <i class="fas fa-receipt text-5xl mb-3"></i>
+            <p class="text-sm font-medium text-gray-400">No expenses in this period</p>
+            <a href="/expenses" class="mt-3 text-sm text-indigo-600 hover:text-indigo-800 font-medium">
+              Add your first expense →
+            </a>
+          </div>`;
+        return;
+      }
+
+      el.innerHTML = `
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="text-xs font-semibold text-gray-400 uppercase tracking-wider bg-gray-50 border-b border-gray-100">
+                <th class="px-6 py-3 text-left">Date</th>
+                <th class="px-6 py-3 text-left">Description</th>
+                <th class="px-6 py-3 text-left">Category</th>
+                <th class="px-6 py-3 text-right">Amount</th>
+                <th class="px-6 py-3 text-right">CAD</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50">
+              ${expenses.map(e => `
+                <tr class="hover:bg-gray-50 transition-colors">
+                  <td class="px-6 py-3.5 text-gray-500 whitespace-nowrap">${formatDate(e.date)}</td>
+                  <td class="px-6 py-3.5 text-gray-900 max-w-xs">
+                    <span class="truncate block">${escapeHtml(e.description) || '<span class="text-gray-400 italic">No description</span>'}</span>
+                  </td>
+                  <td class="px-6 py-3.5">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${CATEGORY_BADGE[e.category] || 'bg-gray-100 text-gray-700'}">
+                      ${escapeHtml(e.category)}
+                    </span>
+                  </td>
+                  <td class="px-6 py-3.5 text-right text-gray-700 whitespace-nowrap">
+                    ${formatCurrency(e.amount, e.currency)}
+                  </td>
+                  <td class="px-6 py-3.5 text-right font-semibold text-gray-900 whitespace-nowrap">
+                    ${e.currency === 'CAD' ? '—' : formatCAD(e.amount_cad)}
+                  </td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    init();
+  </script>
+</body>
+</html>
